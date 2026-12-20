@@ -1,0 +1,546 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#0d0e12" />
+  <meta name="description" content="YT Studio Downloader — Save YouTube music and videos cleanly in MP3 or MP4 format." />
+  <title>YT Studio Downloader — Audio &amp; Video Saver</title>
+  <link rel="icon" type="image/x-icon" href="/favicon.ico" />
+  <link rel="icon" type="image/png" sizes="32x32" href="/assets/favicon-32.png" />
+  <link rel="apple-touch-icon" sizes="192x192" href="/assets/logo-192.png" />
+  <link rel="manifest" href="/manifest.webmanifest" />
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <div class="app-shell" id="appShell">
+    <header class="topbar">
+      <div class="brand">
+        <a href="#downloader" class="brand-link" data-nav-view="downloader">
+          <div class="brand-logo-wrap" aria-hidden="true">
+            <img src="/assets/logo-192.png" alt="YT Studio Downloader logo" class="brand-logo" />
+          </div>
+          <div>
+            <h1>YT Studio Downloader</h1>
+            <p class="subtitle">Save YouTube music and videos cleanly in MP3 or MP4 format</p>
+          </div>
+        </a>
+      </div>
+
+      <nav class="topnav" id="mainNav" aria-label="Main Navigation">
+        <button type="button" class="nav-link active" data-nav-view="downloader">Downloader</button>
+        <button type="button" class="nav-link" data-nav-view="faq">Help</button>
+        <button type="button" class="nav-link" data-nav-view="terms">Terms</button>
+        <button type="button" class="nav-link" data-nav-view="privacy">Privacy</button>
+        <button type="button" class="nav-link" data-nav-view="developer">Developer</button>
+      </nav>
+
+      <div class="topbar-actions">
+        <span id="engineStatus" class="status-pill">Checking...</span>
+        <button id="openFolderTopBtn" type="button" class="btn btn-secondary btn-sm">
+          <svg class="btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M3 7a2 2 0 012-2h5l2 2h7a2 2 0 012 2v8a2 2 0 01-2 2H5a2 2 0 01-2-2V7z" stroke-linejoin="round"/>
+          </svg>
+          Open Folder
+        </button>
+      </div>
+    </header>
+
+    <div id="restartBanner" class="restart-banner hidden" role="alert">
+      <strong>Update pending:</strong> Please close the app server window and run <code>Start YT Downloader.bat</code> again, then refresh this page.
+    </div>
+
+    <!-- Main Downloader Workspace -->
+    <div id="downloaderView">
+      <main class="main-grid">
+        <section class="panel composer-panel" id="composerPanel">
+          <form id="downloadForm" autocomplete="off" novalidate>
+            <!-- URL Input -->
+            <div class="field-group">
+              <div class="section-head">
+                <label for="urlInput" class="field-label">YouTube Link</label>
+                <div class="mode-pills" id="inputModeToggle">
+                  <button type="button" class="mode-pill active" data-input-mode="single">Single Link</button>
+                  <button type="button" class="mode-pill" data-input-mode="batch">Batch Links</button>
+                </div>
+              </div>
+
+              <div id="singleUrlWrap">
+                <div class="url-row">
+                  <div class="input-wrap">
+                    <input
+                      id="urlInput"
+                      type="url"
+                      placeholder="Paste a YouTube video or playlist link..."
+                    />
+                    <button id="clearUrlBtn" type="button" class="input-clear hidden" title="Clear link" aria-label="Clear link">&times;</button>
+                  </div>
+                  <button id="pasteBtn" type="button" class="btn btn-secondary">Paste</button>
+                  <button id="inspectBtn" type="button" class="btn btn-secondary">Check Link</button>
+                </div>
+              </div>
+
+              <div id="batchUrlWrap" class="hidden">
+                <textarea id="batchUrlsInput" rows="4" placeholder="Paste multiple YouTube links (one link per line)..."></textarea>
+                <div class="batch-toolbar">
+                  <span id="batchCountLabel" class="hint-text" style="margin: 0;">0 links ready</span>
+                  <div class="batch-toolbar-actions">
+                    <button id="batchPasteBtn" type="button" class="btn btn-secondary btn-sm">Paste Links</button>
+                    <button id="batchClearBtn" type="button" class="btn btn-secondary btn-sm">Clear</button>
+                  </div>
+                </div>
+              </div>
+
+              <p id="urlFeedback" class="hint-text"></p>
+              <div id="duplicateBanner" class="duplicate-banner hidden">
+                <span id="duplicateText">Already saved in your folder.</span>
+                <button id="openDuplicateFolderBtn" type="button" class="btn btn-secondary btn-sm">Show File</button>
+              </div>
+              <div id="authQuickPrompt" class="auth-quick-prompt hidden">
+                <span>YouTube asked to confirm you’re signed in for this link.</span>
+                <button id="openAuthFromPromptBtn" type="button" class="btn btn-secondary btn-sm">Open Sign-In &darr;</button>
+              </div>
+            </div>
+
+            <!-- Inspected Preview Card -->
+            <div id="previewCard" class="preview-card hidden">
+              <img id="previewThumb" class="preview-thumb" alt="Thumbnail preview" />
+              <div class="preview-meta">
+                <div class="preview-badges">
+                  <span id="previewTypeBadge" class="badge badge-accent">Video</span>
+                  <span id="previewDuration" class="badge badge-muted"></span>
+                  <span id="previewEstimatedSize" class="badge badge-info hidden"></span>
+                </div>
+                <h2 id="previewTitle" class="preview-title"></h2>
+                <p id="previewUploader" class="preview-sub"></p>
+
+                <div id="customFilenameWrap" class="custom-filename-wrap hidden">
+                  <label for="customFilenameInput">Save as:</label>
+                  <input id="customFilenameInput" type="text" placeholder="Leave blank to keep original title" />
+                </div>
+
+                <div id="playlistControls" class="playlist-controls hidden">
+                  <div class="segmented segmented-sm">
+                    <button type="button" class="seg-btn active" data-playlist-mode="single">This Video Only</button>
+                    <button type="button" class="seg-btn" data-playlist-mode="playlist">Whole Playlist</button>
+                  </div>
+                  <div id="playlistRangeWrap" class="range-wrap hidden">
+                    <label for="playlistRange">Items:</label>
+                    <input id="playlistRange" type="text" placeholder="e.g. 1-5 or 1,3,7 (blank = all)" />
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div id="playlistListWrap" class="playlist-list-wrap hidden">
+              <div class="playlist-list-header">
+                <span id="playlistSummary">Playlist tracks</span>
+                <div class="playlist-list-actions">
+                  <button id="playlistSelectAllBtn" type="button" class="link-btn">Select All</button>
+                  <button id="playlistClearAllBtn" type="button" class="link-btn">Clear</button>
+                </div>
+              </div>
+              <ul id="playlistEntries" class="playlist-entries"></ul>
+            </div>
+
+            <!-- Fallback playlist toggle when URL has list= or hasn't been inspected -->
+            <div id="manualPlaylistRow" class="manual-playlist-row hidden">
+              <label class="checkbox-row compact">
+                <input id="forcePlaylistCheck" type="checkbox" />
+                <span>Playlist link detected &mdash; download the whole playlist</span>
+              </label>
+              <div id="manualPlaylistRangeWrap" class="range-wrap hidden" style="margin-top: 8px;">
+                <label for="manualPlaylistRange">Items:</label>
+                <input id="manualPlaylistRange" type="text" placeholder="e.g. 1-5 or 1,3,7 (blank = all)" />
+              </div>
+            </div>
+
+            <!-- Format & Quality -->
+            <div class="two-col">
+              <div class="field-group">
+                <div class="section-head">
+                  <span class="field-label">Format</span>
+                </div>
+                <div class="segmented" id="formatToggle">
+                  <button type="button" class="seg-btn active" data-format="mp3">
+                    <span class="seg-title">MP3</span>
+                    <span class="seg-sub">Music &amp; Audio</span>
+                  </button>
+                  <button type="button" class="seg-btn" data-format="mp4">
+                    <span class="seg-title">MP4</span>
+                    <span class="seg-sub">Video &amp; Sound</span>
+                  </button>
+                </div>
+              </div>
+
+              <div class="field-group">
+                <div class="section-head">
+                  <label for="qualitySelect" class="field-label" id="qualityLabel">Audio Quality</label>
+                </div>
+                <select id="qualitySelect"></select>
+                <label class="checkbox-row" title="Adds album cover art and song title/artist details to your file">
+                  <input id="embedMetadataCheck" type="checkbox" checked />
+                  <span>Include album cover &amp; song details</span>
+                </label>
+              </div>
+            </div>
+
+            <!-- Save Folder -->
+            <div class="field-group">
+              <div class="section-head">
+                <label for="outputDirInput" class="field-label">Save Folder</label>
+              </div>
+              <div class="url-row">
+                <input id="outputDirInput" type="text" placeholder="Choose where to save downloads..." required />
+                <button id="browseFolderBtn" type="button" class="btn btn-secondary">Browse...</button>
+              </div>
+              <div id="presetChips" class="preset-chips"></div>
+            </div>
+
+            <!-- Optional YouTube Sign-In -->
+            <div id="authSection" class="auth-section">
+              <button id="authToggleBtn" type="button" class="auth-toggle-btn" aria-expanded="false" aria-controls="authBody">
+                <div class="auth-toggle-left">
+                  <span class="field-label">Account Sign-In (Optional)</span>
+                  <span id="authStatusBadge" class="badge badge-muted">Off</span>
+                </div>
+                <span class="auth-chevron" aria-hidden="true">&#9662;</span>
+              </button>
+
+              <div id="authBody" class="auth-body hidden">
+                <p class="auth-intro">
+                  Only needed if YouTube asks to confirm you’re not a bot or for age-restricted videos. Your sign-in stays private on your device.
+                </p>
+
+                <div class="segmented segmented-three" id="cookieModeToggle">
+                  <button type="button" class="seg-btn active" data-cookie-mode="none">
+                    <span class="seg-title">Off</span>
+                    <span class="seg-sub">Not needed</span>
+                  </button>
+                  <button type="button" class="seg-btn" data-cookie-mode="file">
+                    <span class="seg-title">Sign-In File</span>
+                    <span class="seg-sub">cookies.txt</span>
+                  </button>
+                  <button type="button" class="seg-btn" data-cookie-mode="browser">
+                    <span class="seg-title">From Browser</span>
+                    <span class="seg-sub">Auto-detect</span>
+                  </button>
+                </div>
+
+                <div id="cookieFilePanel" class="auth-subpanel hidden">
+                  <label for="cookieFileInput" class="field-label-sm">Saved Sign-In File (<code>cookies.txt</code>)</label>
+                  <div class="url-row">
+                    <input id="cookieFileInput" type="text" placeholder="Select or drop your cookies.txt file..." />
+                    <input id="cookieFilePicker" type="file" accept=".txt,text/plain" class="hidden" />
+                    <button id="browseCookiesBtn" type="button" class="btn btn-secondary">Browse...</button>
+                  </div>
+                  <p id="cookieFileStatusText" class="hint-text"></p>
+                  <div class="paste-cookies-wrap">
+                    <label for="cookiePasteInput" class="field-label-sm">Or paste the file text here</label>
+                    <textarea id="cookiePasteInput" rows="3" placeholder="Paste exported YouTube cookies text here..."></textarea>
+                    <div class="paste-cookies-actions">
+                      <button id="saveCookieTextBtn" type="button" class="btn btn-secondary btn-sm">Save Sign-In Text</button>
+                    </div>
+                  </div>
+                  <div class="auth-help-box">
+                    <strong>How to connect your YouTube sign-in:</strong>
+                    <ol>
+                      <li>Open <a href="https://www.youtube.com" target="_blank" rel="noopener noreferrer">youtube.com</a> in your browser while signed in.</li>
+                      <li>Export your YouTube cookies as a <code>.txt</code> file (e.g. using <em>Get cookies.txt LOCALLY</em>).</li>
+                      <li>Click <strong>Browse...</strong> above, paste the text, or drop the file here.</li>
+                    </ol>
+                  </div>
+                </div>
+
+                <div id="cookieBrowserPanel" class="auth-subpanel hidden">
+                  <div class="two-col">
+                    <div>
+                      <label for="cookieBrowserSelect" class="field-label-sm">Browser</label>
+                      <select id="cookieBrowserSelect">
+                        <option value="firefox">Firefox (Recommended on Windows)</option>
+                        <option value="chrome">Google Chrome</option>
+                        <option value="edge">Microsoft Edge</option>
+                        <option value="brave">Brave</option>
+                        <option value="opera">Opera</option>
+                        <option value="vivaldi">Vivaldi</option>
+                        <option value="chromium">Chromium</option>
+                        <option value="whale">Naver Whale</option>
+                      </select>
+                    </div>
+                    <div>
+                      <label for="cookieProfileInput" class="field-label-sm">Profile Name (optional)</label>
+                      <input id="cookieProfileInput" type="text" placeholder="Leave blank for default" />
+                    </div>
+                  </div>
+                  <div class="auth-help-box warn">
+                    <strong>Tip:</strong> On Windows, Chrome, Edge, and Brave lock their sign-in data while open. If that happens, close the browser first, use <strong>Firefox</strong>, or use <strong>Sign-In File</strong> instead.
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Sticky Submit Footer -->
+            <div class="submit-row sticky-submit">
+              <button id="downloadBtn" type="submit" class="btn btn-primary btn-lg">
+                <svg class="btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+                  <path d="M12 4v11m0 0l-4-4m4 4l4-4" stroke-linecap="round" stroke-linejoin="round"/>
+                  <path d="M4 17v2a2 2 0 002 2h12a2 2 0 002-2v-2" stroke-linecap="round"/>
+                </svg>
+                <span id="downloadBtnText">Download MP3</span>
+              </button>
+            </div>
+          </form>
+        </section>
+
+        <!-- Queue & Saved Library -->
+        <section class="panel queue-panel">
+          <div class="panel-header">
+            <div class="panel-tabs" id="rightTabToggle">
+              <button type="button" class="panel-tab active" data-right-tab="queue">
+                Downloads <span id="jobCountBadge" class="badge badge-muted">0</span>
+              </button>
+              <button type="button" class="panel-tab" data-right-tab="library">
+                Library <span id="libraryCountBadge" class="badge badge-muted">0</span>
+              </button>
+            </div>
+            <div class="panel-header-actions">
+              <button id="clearFinishedBtn" type="button" class="btn btn-secondary btn-sm hidden">Clear Finished</button>
+              <button id="refreshLibraryBtn" type="button" class="btn btn-secondary btn-sm hidden">Refresh</button>
+            </div>
+          </div>
+
+          <div id="queueTabBody" class="tab-body">
+            <div id="emptyQueue" class="empty-state">
+              <div class="empty-logo-wrap" aria-hidden="true">
+                <img src="/assets/logo-192.png" alt="" class="empty-logo" />
+              </div>
+              <p>Ready when you are</p>
+              <span>Paste a YouTube link on the left and click Download to begin.</span>
+            </div>
+
+            <div id="jobsList" class="jobs-list"></div>
+          </div>
+
+          <div id="libraryTabBody" class="tab-body hidden">
+            <div class="library-toolbar">
+              <input id="librarySearchInput" type="text" placeholder="Search your saved MP3 or MP4 files..." />
+              <div class="mode-pills" id="libraryFilterToggle">
+                <button type="button" class="mode-pill active" data-lib-filter="all">All</button>
+                <button type="button" class="mode-pill" data-lib-filter="mp3">MP3</button>
+                <button type="button" class="mode-pill" data-lib-filter="mp4">MP4</button>
+              </div>
+            </div>
+            <p id="libraryFolderHint" class="hint-text" style="margin: 0 0 10px;"></p>
+
+            <div id="libraryEmpty" class="empty-state hidden">
+              <div class="empty-logo-wrap" aria-hidden="true">
+                <img src="/assets/logo-192.png" alt="" class="empty-logo" />
+              </div>
+              <p>No saved files found here yet</p>
+              <span>Songs and videos saved in your folder will show up here automatically.</span>
+            </div>
+
+            <div id="libraryList" class="library-list"></div>
+          </div>
+        </section>
+      </main>
+    </div>
+
+    <!-- Legal, Help & Developer Information View -->
+    <section id="docsView" class="docs-view hidden" aria-label="Information and Legal Pages">
+      <div class="docs-layout">
+        <aside class="panel docs-sidebar">
+          <button type="button" class="btn btn-secondary btn-sm docs-back-btn" data-nav-view="downloader">&larr; Back to Downloader</button>
+          <div class="docs-menu" id="docsNavMenu">
+            <button type="button" class="docs-menu-item active" data-doc-tab="terms">Terms of Use</button>
+            <button type="button" class="docs-menu-item" data-doc-tab="privacy">Privacy Policy</button>
+            <button type="button" class="docs-menu-item" data-doc-tab="copyright">Copyright &amp; DMCA</button>
+            <button type="button" class="docs-menu-item" data-doc-tab="faq">Help &amp; FAQ</button>
+            <button type="button" class="docs-menu-item" data-doc-tab="developer">About &amp; Developer</button>
+          </div>
+        </aside>
+
+        <article class="panel docs-content">
+          <div class="doc-section" data-doc-panel="terms">
+            <span class="doc-eyebrow">Legal</span>
+            <h2>Terms of Use</h2>
+            <p class="doc-updated">Last updated: December 12, 2026</p>
+
+            <h3>1. Acceptance of Terms</h3>
+            <p>By accessing or using <strong>YT Studio Downloader</strong>, you agree to be bound by these Terms of Use and all applicable laws and regulations. If you do not agree with any part of these terms, please discontinue using the application.</p>
+
+            <h3>2. Permitted Personal Use</h3>
+            <p>YT Studio Downloader is provided strictly as a personal media conversion and archiving utility. You may only save content for which you hold the copyright, have explicit permission from the copyright owner, or where saving is permitted under applicable law (such as Creative Commons licensing, public domain works, or personal fair-use allowances in your jurisdiction).</p>
+
+            <h3>3. Prohibited Activities</h3>
+            <ul>
+              <li>Distributing, selling, broadcasting, or commercially exploiting copyrighted material downloaded without authorization.</li>
+              <li>Using automated bots, scripts, or excessive request rates that disrupt upstream media services.</li>
+              <li>Attempting to bypass paid subscriptions, paywalls, or private access controls without authorization.</li>
+            </ul>
+
+            <h3>4. No Affiliation</h3>
+            <p>YT Studio Downloader is an independent tool and is not affiliated with, endorsed by, or sponsored by YouTube or Google LLC. All trademarks belong to their respective owners.</p>
+
+            <h3>5. Disclaimer &amp; Limitation of Liability</h3>
+            <p>This service is provided on an &ldquo;as is&rdquo; and &ldquo;as available&rdquo; basis without warranties of any kind. The developer is not responsible for how users utilize downloaded files or for any third-party content availability changes.</p>
+          </div>
+
+          <div class="doc-section hidden" data-doc-panel="privacy">
+            <span class="doc-eyebrow">Privacy</span>
+            <h2>Privacy Policy</h2>
+            <p class="doc-updated">Last updated: December 12, 2026</p>
+
+            <h3>1. Information You Provide</h3>
+            <p>YT Studio Downloader does not require user registration, accounts, or personal profiles. Links you paste are used solely to fetch the requested audio or video details and prepare your download.</p>
+
+            <h3>2. Sign-In Sessions &amp; Cookies</h3>
+            <p>If you choose to attach a YouTube sign-in file or browser session in Account Sign-In, that data stays strictly on your device to authenticate your own requests. It is never sold, shared with advertisers, or transmitted to third-party trackers.</p>
+
+            <h3>3. Local Preferences &amp; History</h3>
+            <p>Your preferred output format, quality choice, save folder, and recent download history are stored locally so the app remembers your settings. You can clear your download history at any time using the <strong>Clear Finished</strong> button.</p>
+
+            <h3>4. Third-Party Services</h3>
+            <p>When inspecting or downloading a video link, requests are sent to the upstream video platform you specified. Their own privacy policy governs how they handle traffic from your connection.</p>
+          </div>
+
+          <div class="doc-section hidden" data-doc-panel="copyright">
+            <span class="doc-eyebrow">Compliance</span>
+            <h2>Copyright &amp; DMCA Notice</h2>
+            <p class="doc-updated">Last updated: December 12, 2026</p>
+
+            <h3>1. Respect for Creators</h3>
+            <p>YT Studio Downloader respects the intellectual property rights of creators, musicians, and publishers. We expect all users to respect copyright laws and support creators whose work they enjoy.</p>
+
+            <h3>2. Reporting Concerns (When Hosted Online)</h3>
+            <p>YT Studio Downloader does not host, index, or store copyrighted libraries on public servers. If this platform is accessed via a public host and you are a rights holder who believes your rights are affected, you may submit a written notice containing:</p>
+            <ul>
+              <li>Your name, organization, and valid contact information.</li>
+              <li>Identification of the copyrighted work and the specific URL or material in question.</li>
+              <li>A statement of good-faith belief that the disputed use is not authorized by the copyright owner, agent, or law.</li>
+            </ul>
+            <p><strong>Rights Contact:</strong> <code>support@ytstudiodownloader.example</code> <em>(Update this contact email before publishing online.)</em></p>
+          </div>
+
+          <div class="doc-section hidden" data-doc-panel="faq">
+            <span class="doc-eyebrow">Guide</span>
+            <h2>Help &amp; Frequently Asked Questions</h2>
+
+            <h3>How do I download a song or video?</h3>
+            <p>Paste any YouTube link in the box, click <strong>Check Link</strong> (optional) to preview the title and size, choose <strong>MP3</strong> (music) or <strong>MP4</strong> (video), pick your quality, and click <strong>Download</strong>.</p>
+
+            <h3>Can I download only specific songs from a playlist?</h3>
+            <p>Yes! Click <strong>Check Link</strong> on a playlist URL, make sure <strong>Whole Playlist</strong> is selected, and uncheck any tracks you want to skip before hitting Download.</p>
+
+            <h3>Why did YouTube ask me to confirm I’m not a bot?</h3>
+            <p>If you download several videos or playlists quickly, YouTube may ask you to prove you’re signed in. Open <strong>Account Sign-In (Optional)</strong>, attach your exported <code>cookies.txt</code> file or choose Firefox, and click <strong>Retry</strong>.</p>
+
+            <h3>Why does a very long video pause at 100% for a moment?</h3>
+            <p>After downloading finishes, the app converts and adds cover art and song details to your file. For 1–2 hour mixes, this step can take a short while—watch the animated progress bar and timer to see it working.</p>
+          </div>
+
+          <div class="doc-section hidden" data-doc-panel="developer">
+            <span class="doc-eyebrow">Creator</span>
+            <h2>About &amp; Developer</h2>
+
+            <div class="dev-card">
+              <img src="/assets/logo-192.png" alt="YT Studio Downloader logo" class="dev-avatar" />
+              <div class="dev-info">
+                <h3>Julito</h3>
+                <p class="dev-role">Creator &amp; Lead Developer &middot; YT Studio Downloader</p>
+                <p class="dev-bio">
+                  Designed and built YT Studio Downloader to offer a fast, clean, distraction-free way to save YouTube music and videos in universal MP3 and MP4 formats—with zero pop-up ads, clean organization, and an integrated media library.
+                </p>
+                <div class="dev-tags">
+                  <span class="badge badge-accent">Creator &amp; UI Design</span>
+                  <span class="badge badge-muted">Desktop &amp; Web App</span>
+                  <span class="badge badge-muted">Version 2.0</span>
+                </div>
+              </div>
+            </div>
+
+            <!-- Update contact/portfolio details below before publishing online -->
+            <div class="dev-contact-box">
+              <h4>Project &amp; Publishing Info</h4>
+              <ul>
+                <li><strong>Application:</strong> YT Studio Downloader</li>
+                <li><strong>Developer:</strong> Julito</li>
+                <li><strong>Contact / Feedback:</strong> <code>julito@ytstudiodownloader.example</code> <em>(Customize with your real email or GitHub link before going live.)</em></li>
+              </ul>
+            </div>
+          </div>
+        </article>
+      </div>
+    </section>
+
+    <footer class="app-footer">
+      <div class="footer-brand">
+        <img src="/assets/favicon-32.png" alt="" class="footer-logo" />
+        <span><strong>YT Studio Downloader</strong> &middot; Developed by <strong>Julito</strong></span>
+      </div>
+      <div class="footer-links">
+        <button type="button" class="footer-link-btn" data-nav-view="faq">Help</button>
+        <button type="button" class="footer-link-btn" data-nav-view="terms">Terms of Use</button>
+        <button type="button" class="footer-link-btn" data-nav-view="privacy">Privacy Policy</button>
+        <button type="button" class="footer-link-btn" data-nav-view="copyright">Copyright &amp; DMCA</button>
+        <button type="button" class="footer-link-btn" data-nav-view="developer">Developer</button>
+      </div>
+    </footer>
+  </div>
+
+  <!-- Sticky Bottom Mini Audio Player -->
+  <div id="miniPlayer" class="mini-player hidden" role="region" aria-label="Audio Player">
+    <div class="mini-player-inner">
+      <div class="mini-track-info">
+        <div class="mini-disc" aria-hidden="true">
+          <img src="/assets/logo-192.png" alt="" class="mini-logo" />
+        </div>
+        <div class="mini-track-text">
+          <div id="miniTitle" class="mini-title">No track loaded</div>
+          <div id="miniSubtitle" class="mini-sub">MP3</div>
+        </div>
+      </div>
+
+      <div class="mini-center">
+        <div class="mini-controls">
+          <button id="miniPrevBtn" type="button" class="mini-icon-btn" title="Previous track" aria-label="Previous track">&#9664;&#9664;</button>
+          <button id="miniPlayPauseBtn" type="button" class="mini-play-btn" title="Play / Pause (Space)" aria-label="Play or Pause">&#9654;</button>
+          <button id="miniNextBtn" type="button" class="mini-icon-btn" title="Next track" aria-label="Next track">&#9654;&#9654;</button>
+        </div>
+        <div class="mini-seek-row">
+          <span id="miniCurrentTime" class="mini-time">0:00</span>
+          <input id="miniSeekInput" type="range" min="0" max="1000" value="0" aria-label="Seek audio" />
+          <span id="miniDuration" class="mini-time">0:00</span>
+        </div>
+      </div>
+
+      <div class="mini-right">
+        <button id="miniMuteBtn" type="button" class="mini-icon-btn" title="Mute / Unmute" aria-label="Mute or Unmute">Vol</button>
+        <input id="miniVolumeInput" class="mini-vol" type="range" min="0" max="1" step="0.05" value="1" aria-label="Volume" />
+        <button id="miniCloseBtn" type="button" class="mini-icon-btn" title="Close player" aria-label="Close player">&times;</button>
+      </div>
+    </div>
+    <audio id="miniAudioEl" preload="metadata"></audio>
+  </div>
+
+  <!-- Toast Stack -->
+  <div id="toastStack" class="toast-stack" aria-live="polite"></div>
+
+  <!-- Inline Video Preview Modal -->
+  <div id="playerModal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="playerTitle">
+    <div class="modal-backdrop" id="playerBackdrop"></div>
+    <div class="modal-card">
+      <div class="modal-header">
+        <div class="modal-title-wrap">
+          <img src="/assets/favicon-32.png" alt="" class="modal-logo" />
+          <h3 id="playerTitle">Preview</h3>
+        </div>
+        <button id="closePlayerBtn" type="button" class="btn btn-secondary btn-sm">Close</button>
+      </div>
+      <div id="playerContainer" class="player-container"></div>
+    </div>
+  </div>
+
+  <script src="/app.js"></script>
+</body>
+</html>

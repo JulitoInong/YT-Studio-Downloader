@@ -1,0 +1,15 @@
+# Sensitive / Private files
+cookies.txt
+config.json
+
+# Downloaded media
+downloads/
+
+# Dependencies & logs
+node_modules/
+*.log
+
+# OS files
+Thumbs.db
+.DS_Store
+desktop.ini
